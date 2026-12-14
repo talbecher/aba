@@ -1,3 +1,4 @@
+import { differenceInCalendarDays } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCurrentWeek } from '../../hooks/useCurrentWeek'
@@ -79,8 +80,7 @@ function JourneyScreen() {
   }, [week])
 
   const daysUntilFor = (event: JourneyEvent): number => {
-    const ms = eventDate(estimatedDueDate, event.week).getTime() - Date.now()
-    return Math.ceil(ms / (24 * 60 * 60 * 1000))
+    return differenceInCalendarDays(eventDate(estimatedDueDate, event.week), new Date())
   }
 
   const statusFor = (event: JourneyEvent, index: number): EventStatus => {

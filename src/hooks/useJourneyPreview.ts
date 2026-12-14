@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
+import { differenceInCalendarDays } from 'date-fns'
 import { useUserStore } from '../store/useUserStore'
 import { getEstimatedDueDate } from '../lib/week'
 import { journeyEvents, eventDate, type JourneyEvent } from '../content/journeyEvents'
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 export interface JourneyPreviewEvent extends JourneyEvent {
   daysUntil: number
@@ -32,12 +32,10 @@ export function useJourneyPreview(): JourneyPreview {
     const futureEvents = journeyEvents
       .map((event) => {
         const date = eventDate(estimatedDueDate, event.week)
-        const daysUntil = Math.ceil(
-          (date.getTime() - today.getTime()) / MS_PER_DAY,
-        )
+        const daysUntil = differenceInCalendarDays(date, today)
         return { ...event, date, daysUntil }
       })
-      .filter((event) => event.date.getTime() >= today.getTime())
+      .filter((event) => event.daysUntil >= 0)
       .sort((a, b) => a.date.getTime() - b.date.getTime())
 
     const next = futureEvents[0] ?? null

@@ -1,3 +1,4 @@
+import { differenceInCalendarDays } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCurrentWeek, useGestationalAge } from '../../hooks/useCurrentWeek'
@@ -19,7 +20,6 @@ import WeeklyReveal from '../reveal/WeeklyReveal'
 import BotanDailyCard from './BotanDailyCard'
 import NextActionCard from './NextActionCard'
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 function formatFullDate(date: Date): string {
   const d = String(date.getDate()).padStart(2, '0')
@@ -104,7 +104,7 @@ function HomeScreen() {
   }
 
   const appointmentDaysUntil = nextAppointment
-    ? Math.ceil((nextAppointment.date.getTime() - Date.now()) / MS_PER_DAY)
+    ? differenceInCalendarDays(nextAppointment.date, new Date())
     : 0
 
   return (

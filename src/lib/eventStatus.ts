@@ -1,3 +1,4 @@
+import { differenceInCalendarDays } from 'date-fns'
 import type { Appointment } from '../types/user'
 
 export type AppointmentStatus =
@@ -7,7 +8,6 @@ export type AppointmentStatus =
   | 'soon'
   | 'done'
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000
 const NOT_YET_THRESHOLD_DAYS = 21
 const SOON_THRESHOLD_DAYS = 7
 
@@ -19,14 +19,10 @@ export function getAppointmentStatus(
 
   if (appointment) {
     const apptDateTime = new Date(`${appointment.date}T${appointment.time || '00:00'}`)
-    const daysUntilAppt = Math.ceil(
-      (apptDateTime.getTime() - Date.now()) / MS_PER_DAY,
-    )
+    const daysUntilAppt = differenceInCalendarDays(apptDateTime, new Date())
     return daysUntilAppt <= SOON_THRESHOLD_DAYS ? 'soon' : 'scheduled'
   }
 
-  const daysUntilEvent = Math.ceil(
-    (eventDateForWeek.getTime() - Date.now()) / MS_PER_DAY,
-  )
+  const daysUntilEvent = differenceInCalendarDays(eventDateForWeek, new Date())
   return daysUntilEvent > NOT_YET_THRESHOLD_DAYS ? 'not_yet' : 'to_schedule'
 }

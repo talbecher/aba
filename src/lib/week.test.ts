@@ -79,3 +79,37 @@ describe('priority, manual, clamping', () => {
     expect(getBotanDay(null, null, 40, 6)).toBe(280)
   })
 })
+
+describe('event dates & countdowns across DST (TZ=Asia/Jerusalem)', () => {
+  it('eventDate is exactly (week-40) calendar weeks before EDD, even over DST', async () => {
+    const { eventDate: journeyEventDate } = await import('../content/journeyEvents')
+    const { eventDate: timelineEventDate } = await import('../content/timelineEvents')
+    const edd = parseISO('2026-11-15T00:00:00') // local midnight
+    for (const w of [8, 12, 20, 24, 28, 36, 40]) {
+      const expected = addDays(edd, -(40 - w) * 7)
+      expect(journeyEventDate(edd, w).getTime()).toBe(expected.getTime())
+      expect(timelineEventDate(edd, w).getTime()).toBe(expected.getTime())
+      expect(format(journeyEventDate(edd, w), 'HH:mm')).toBe('00:00') // no 1h drift
+    }
+  })
+
+  it('countdown from late Feb to late Oct crosses both DST changes: true calendar days', async () => {
+    const { eventDate } = await import('../content/journeyEvents')
+    const { differenceInCalendarDays } = await import('date-fns')
+    const today = parseISO('2026-03-10T23:30:00') // before spring-forward, late evening
+    const edd = parseISO('2026-12-15T00:00:00')
+    // week 30 = 2026-10-06 (before fall-back); week 34 = 2026-11-03 (after it)
+    expect(iso(eventDate(edd, 30))).toBe('2026-10-06')
+    expect(iso(eventDate(edd, 34))).toBe('2026-11-03')
+    expect(differenceInCalendarDays(eventDate(edd, 30), today)).toBe(210)
+    expect(differenceInCalendarDays(eventDate(edd, 34), today)).toBe(238)
+  })
+
+  it('getAppointmentStatus uses calendar days across the October change', async () => {
+    const { getAppointmentStatus } = await import('./eventStatus')
+    const now = new Date()
+    const eventIn = (n: number) => addDays(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8), n)
+    expect(getAppointmentStatus(eventIn(21), undefined)).toBe('to_schedule')
+    expect(getAppointmentStatus(eventIn(22), undefined)).toBe('not_yet')
+  })
+})
