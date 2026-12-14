@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { useUserStore } from '../store/useUserStore'
-import { getDueWeek } from '../lib/week'
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000
-const TOTAL_WEEKS = 40
+import { addDays, parseISO } from 'date-fns'
+import { getGestationalAge, TOTAL_DAYS } from '../lib/week'
 
 type Method = 'edd' | 'lmp' | 'manual'
 
@@ -34,25 +32,16 @@ function WeekSourceSettings({ onSaved }: WeekSourceSettingsProps) {
   const [eddInput, setEddInput] = useState(dueDate ?? '')
   const [lmpInput, setLmpInput] = useState(lmpDate ?? '')
   const [weekInput, setWeekInput] = useState(manualWeekOverride ?? 20)
-  const [dayInput, setDayInput] = useState(manualDayOverride ?? 1)
+  const [dayInput, setDayInput] = useState(Math.min(6, Math.max(0, manualDayOverride ?? 0)))
 
-  const eddPreviewWeek = eddInput ? getDueWeek(eddInput, null) : null
+  const eddPreview = eddInput ? getGestationalAge(eddInput, null, null, null) : null
 
   const lmpPreview = (() => {
     if (!lmpInput) return null
-    const lmp = new Date(lmpInput)
-    if (Number.isNaN(lmp.getTime())) return null
-
-    const edd = new Date(lmp.getTime() + 280 * MS_PER_DAY)
-
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const lmpMidnight = new Date(lmp)
-    lmpMidnight.setHours(0, 0, 0, 0)
-    const daysSince = Math.floor((today.getTime() - lmpMidnight.getTime()) / MS_PER_DAY)
-    const week = Math.min(TOTAL_WEEKS, Math.max(1, Math.floor(daysSince / 7) + 1))
-
-    return { edd, week }
+    const lmp = parseISO(lmpInput)
+    const age = getGestationalAge(null, lmpInput, null, null)
+    if (!age) return null
+    return { edd: addDays(lmp, TOTAL_DAYS), age }
   })()
 
   const canSave =
@@ -111,8 +100,10 @@ function WeekSourceSettings({ onSaved }: WeekSourceSettingsProps) {
             onChange={(e) => setEddInput(e.target.value)}
             className="w-full rounded-xl border border-neutral-700 bg-neutral-950 p-3 text-neutral-100 focus:border-accent focus:outline-none"
           />
-          {eddPreviewWeek !== null && (
-            <p className="text-sm text-neutral-400">שבוע משוער כיום: {eddPreviewWeek}</p>
+          {eddPreview && (
+            <p className="text-sm text-neutral-400">
+              שבוע משוער כיום: {eddPreview.weeks}+{eddPreview.days}
+            </p>
           )}
         </div>
       )}
@@ -128,7 +119,7 @@ function WeekSourceSettings({ onSaved }: WeekSourceSettingsProps) {
           />
           {lmpPreview && (
             <p className="text-sm text-neutral-400">
-              תאריך לידה משוער: {formatFullDate(lmpPreview.edd)} · שבוע נוכחי: {lmpPreview.week}
+              תאריך לידה משוער: {formatFullDate(lmpPreview.edd)} · שבוע נוכחי: {lmpPreview.age.weeks}+{lmpPreview.age.days}
             </p>
           )}
         </div>
@@ -138,7 +129,7 @@ function WeekSourceSettings({ onSaved }: WeekSourceSettingsProps) {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <div className="text-center text-lg font-semibold text-accent">
-              שבוע {weekInput}
+              שבוע {weekInput} + {dayInput}
             </div>
             <input
               type="range"
@@ -150,11 +141,11 @@ function WeekSourceSettings({ onSaved }: WeekSourceSettingsProps) {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <div className="text-center text-sm text-neutral-400">יום {dayInput} בשבוע</div>
+            <div className="text-center text-sm text-neutral-400">ימים (0-6): {dayInput}</div>
             <input
               type="range"
-              min={1}
-              max={7}
+              min={0}
+              max={6}
               value={dayInput}
               onChange={(e) => setDayInput(Number(e.target.value))}
               className="w-full accent-accent"

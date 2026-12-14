@@ -1,3 +1,4 @@
+import { addWeeks } from 'date-fns'
 export type EventType = 'medical' | 'milestone' | 'action'
 
 export interface TimelineEvent {
@@ -225,11 +226,7 @@ export const TIMELINE_EVENTS: TimelineEvent[] = [
 ]
 
 export const TOTAL_PREGNANCY_WEEKS = 40
-export const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000
-export const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 export function eventDate(dueDate: Date, week: number): Date {
-  return new Date(
-    dueDate.getTime() - (TOTAL_PREGNANCY_WEEKS - week) * MS_PER_WEEK,
-  )
+  return addWeeks(dueDate, week - TOTAL_PREGNANCY_WEEKS)
 }

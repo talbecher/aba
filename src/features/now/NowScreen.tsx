@@ -16,8 +16,10 @@ function NowScreen() {
   const week = useCurrentWeek()
   const dueDate = useUserStore((state) => state.due_date)
   const lmpDate = useUserStore((state) => state.lmp_date)
-  const { csv, data } = useWeekContent(week)
-  const rich = nowContent[week] ?? null
+  // content is keyed 1-40; the displayed week can be 0
+  const contentWeek = Math.min(TOTAL_WEEKS, Math.max(1, week))
+  const { csv, data } = useWeekContent(contentWeek)
+  const rich = nowContent[contentWeek] ?? null
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)

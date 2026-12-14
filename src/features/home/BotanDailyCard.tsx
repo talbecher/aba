@@ -1,14 +1,14 @@
 import { botanDailyMessages } from '../../content/botanDailyMessages'
 import { getBotanDay } from '../../lib/botanDay'
-import { resolveDueDateInput } from '../../lib/week'
 import { useUserStore } from '../../store/useUserStore'
 
 function BotanDailyCard() {
   const dueDate = useUserStore((state) => state.due_date)
   const lmpDate = useUserStore((state) => state.lmp_date)
   const manualWeekOverride = useUserStore((state) => state.manual_week_override)
+  const manualDayOverride = useUserStore((state) => state.manual_day_override)
 
-  const day = getBotanDay(resolveDueDateInput(dueDate, lmpDate), manualWeekOverride)
+  const day = getBotanDay(dueDate, lmpDate, manualWeekOverride, manualDayOverride)
   if (day === null) return null
 
   const entry = botanDailyMessages.find((m) => m.day === day)
@@ -28,7 +28,7 @@ function BotanDailyCard() {
           className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
           style={{ backgroundColor: 'var(--accent-dim)', color: 'var(--accent)' }}
         >
-          יום {day} · שבוע {entry.week}
+          יום {day}
         </span>
       </div>
 

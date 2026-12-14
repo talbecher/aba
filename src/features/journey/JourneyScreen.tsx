@@ -1,8 +1,9 @@
+import { differenceInCalendarDays } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCurrentWeek } from '../../hooks/useCurrentWeek'
 import { useUserStore } from '../../store/useUserStore'
-import { getEstimatedDueDate, resolveDueDateInput } from '../../lib/week'
+import { getEstimatedDueDate } from '../../lib/week'
 import { openGoogleCalendarEvent, DISCLAIMER } from '../../lib/calendar'
 import { getAppointmentStatus } from '../../lib/eventStatus'
 import {
@@ -56,6 +57,7 @@ function JourneyScreen() {
   const dueDate = useUserStore((state) => state.due_date)
   const lmpDate = useUserStore((state) => state.lmp_date)
   const manualWeekOverride = useUserStore((state) => state.manual_week_override)
+  const manualDayOverride = useUserStore((state) => state.manual_day_override)
   const plannedEvents = useUserStore((state) => state.plannedEvents)
   const addPlannedEvent = useUserStore((state) => state.addPlannedEvent)
   const appointments = useUserStore((state) => state.appointments)
@@ -67,8 +69,8 @@ function JourneyScreen() {
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const estimatedDueDate = useMemo(
-    () => getEstimatedDueDate(resolveDueDateInput(dueDate, lmpDate), manualWeekOverride),
-    [dueDate, lmpDate, manualWeekOverride],
+    () => getEstimatedDueDate(dueDate, lmpDate, manualWeekOverride, manualDayOverride),
+    [dueDate, lmpDate, manualWeekOverride, manualDayOverride],
   )
 
   const trimester = getTrimester(week)
@@ -78,8 +80,7 @@ function JourneyScreen() {
   }, [week])
 
   const daysUntilFor = (event: JourneyEvent): number => {
-    const ms = eventDate(estimatedDueDate, event.week).getTime() - Date.now()
-    return Math.ceil(ms / (24 * 60 * 60 * 1000))
+    return differenceInCalendarDays(eventDate(estimatedDueDate, event.week), new Date())
   }
 
   const statusFor = (event: JourneyEvent, index: number): EventStatus => {

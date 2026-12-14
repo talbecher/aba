@@ -1,3 +1,4 @@
+import { addWeeks } from 'date-fns'
 export type JourneyEventType = 'milestone' | 'check' | 'task'
 export type JourneyBadge = 'milestone' | 'בדיקה' | 'הכנה' | 'לידה'
 
@@ -493,12 +494,9 @@ export const journeyEvents: JourneyEvent[] = [...rawJourneyEvents].sort(
 )
 
 export const TOTAL_PREGNANCY_WEEKS = 40
-const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000
 
 export function eventDate(dueDate: Date, week: number): Date {
-  return new Date(
-    dueDate.getTime() - (TOTAL_PREGNANCY_WEEKS - week) * MS_PER_WEEK,
-  )
+  return addWeeks(dueDate, week - TOTAL_PREGNANCY_WEEKS)
 }
 
 export function eventId(event: JourneyEvent): string {
