@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useCurrentWeek } from '../../hooks/useCurrentWeek'
-import { getWeekAndDay } from '../../lib/week'
+import { useCurrentWeek, useGestationalAge } from '../../hooks/useCurrentWeek'
 import { getWeeklyHighlight } from '../../lib/weeklyHighlight'
 import { useJourneyPreview } from '../../hooks/useJourneyPreview'
 import { useUserStore } from '../../store/useUserStore'
@@ -41,9 +40,7 @@ function HomeScreen() {
   const navigate = useNavigate()
   const week = useCurrentWeek()
   const dueDate = useUserStore((state) => state.due_date)
-  const lmpDate = useUserStore((state) => state.lmp_date)
   const manualWeekOverride = useUserStore((state) => state.manual_week_override)
-  const manualDayOverride = useUserStore((state) => state.manual_day_override)
   const addPlannedEvent = useUserStore((state) => state.addPlannedEvent)
   const appointments = useUserStore((state) => state.appointments)
   const showManualWeekNotice = !dueDate && manualWeekOverride !== null
@@ -70,8 +67,9 @@ function HomeScreen() {
   const trimester = getTrimester(week)
   const percent = Math.round((week / TOTAL_WEEKS) * 100)
   const remainingWeeks = TOTAL_WEEKS - week
-  const weekDay = getWeekAndDay(dueDate, lmpDate, manualWeekOverride, manualDayOverride)
-  const highlight = weekDay ? getWeeklyHighlight(weekDay.week) : null
+  const age = useGestationalAge()
+  // botan content buckets are by day: days 7w+1..7w+7 belong to bucket w+1
+  const highlight = age ? getWeeklyHighlight(Math.min(TOTAL_WEEKS, age.weeks + 1)) : null
 
   const handleAddNextToCalendar = () => {
     if (!next) return
@@ -201,27 +199,16 @@ function HomeScreen() {
         </BottomSheet>
       )}
 
-      {weekDay && (
+      {age && (
         <div className="flex flex-col items-center px-5">
           <p className="mb-1 text-xs tracking-wide text-[var(--text-muted)]">
             ההריון שלכם היום
           </p>
           <div className="flex items-baseline gap-1.5" dir="rtl">
-            <span className="text-4xl font-bold text-accent">שבוע {weekDay.week}</span>
-            {weekDay.dayInWeek > 0 && (
-              <>
-                <span className="text-2xl font-light text-[var(--text-muted)]">+</span>
-                <span className="text-3xl font-semibold text-[var(--text-muted)]">
-                  {weekDay.dayInWeek}
-                </span>
-              </>
-            )}
+            <span className="text-4xl font-bold text-accent">שבוע {age.weeks}</span>
+            <span className="text-2xl font-light text-[var(--text-muted)]">+</span>
+            <span className="text-3xl font-semibold text-[var(--text-muted)]">{age.days}</span>
           </div>
-          {weekDay.dayInWeek > 0 && (
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              יום {weekDay.dayInWeek} מתוך 7 בשבוע זה
-            </p>
-          )}
         </div>
       )}
 

@@ -1,100 +1,78 @@
-const TOTAL_WEEKS = 40
-const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
+
+export const TOTAL_DAYS = 280
+export const TOTAL_WEEKS = 40
 const DEFAULT_WEEK = 20
-const CONCEPTION_TO_DUE_DAYS = 280
 
-function clampWeek(week: number): number {
-  return Math.min(TOTAL_WEEKS, Math.max(1, week))
+export interface GestationalAge {
+  totalDays: number
+  /** completed weeks, 0-40 */
+  weeks: number
+  /** days into the current week, 0-6 */
+  days: number
 }
 
-export function getDueWeek(
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+function safeParse(iso: string | null): Date | null {
+  if (!iso) return null
+  const parsed = parseISO(iso)
+  return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
+/**
+ * Single source of truth for gestational age (medical convention:
+ * completed weeks + days 0-6, e.g. "22+0" ... "22+6").
+ * Priority: LMP -> due date -> manual week/day.
+ * `today` is injectable for tests.
+ */
+export function getGestationalAge(
   dueDate: string | null,
-  manualWeekOverride: number | null,
-): number {
-  if (dueDate) {
-    const due = new Date(dueDate)
-    if (!Number.isNaN(due.getTime())) {
-      const weeksUntilDue = (due.getTime() - Date.now()) / MS_PER_WEEK
-      return clampWeek(Math.floor(TOTAL_WEEKS - weeksUntilDue))
-    }
+  lmpDate: string | null,
+  manualWeek: number | null,
+  manualDay: number | null,
+  today: Date = new Date(),
+): GestationalAge | null {
+  let totalDays: number | null = null
+
+  const lmp = safeParse(lmpDate)
+  const due = safeParse(dueDate)
+  if (lmp) {
+    totalDays = differenceInCalendarDays(today, lmp)
+  } else if (due) {
+    totalDays = TOTAL_DAYS - differenceInCalendarDays(due, today)
+  } else if (manualWeek !== null) {
+    totalDays = manualWeek * 7 + clamp(manualDay ?? 0, 0, 6)
   }
 
-  if (manualWeekOverride !== null) {
-    return clampWeek(manualWeekOverride)
-  }
+  if (totalDays === null) return null
 
-  return DEFAULT_WEEK
+  const clamped = clamp(totalDays, 0, TOTAL_DAYS)
+  return { totalDays: clamped, weeks: Math.floor(clamped / 7), days: clamped % 7 }
 }
 
+/** Estimated due date (local calendar day), derived from the same totalDays. */
 export function getEstimatedDueDate(
   dueDate: string | null,
-  manualWeekOverride: number | null,
+  lmpDate: string | null,
+  manualWeek: number | null,
+  manualDay: number | null,
+  today: Date = new Date(),
 ): Date {
-  if (dueDate) {
-    const due = new Date(dueDate)
-    if (!Number.isNaN(due.getTime())) return due
-  }
-
-  const week = getDueWeek(dueDate, manualWeekOverride)
-  const weeksRemaining = TOTAL_WEEKS - week
-  return new Date(Date.now() + weeksRemaining * MS_PER_WEEK)
+  const age = getGestationalAge(dueDate, lmpDate, manualWeek, manualDay, today)
+  const totalDays = age ? age.totalDays : DEFAULT_WEEK * 7
+  return addDays(today, TOTAL_DAYS - totalDays)
 }
 
-// ממיר תאריך וסת אחרונה לתאריך לידה משוער שווה-ערך (LMP + 280 יום),
-// כך שכל חישוב השבוע באפליקציה (כולל getDueWeek/getEstimatedDueDate) ממשיך
-// לעבור בנוסחה האחידה הקיימת — ולא נוצרת סתירה בין LMP ל-EDD במסכים שונים.
-export function resolveDueDateInput(
-  dueDate: string | null,
-  lmpDate: string | null,
-): string | null {
-  if (lmpDate) {
-    const lmp = new Date(lmpDate)
-    if (!Number.isNaN(lmp.getTime())) {
-      const edd = new Date(lmp.getTime() + CONCEPTION_TO_DUE_DAYS * 24 * 60 * 60 * 1000)
-      return edd.toISOString().slice(0, 10)
-    }
-  }
-  return dueDate
-}
-
-export function getWeekAndDay(
-  dueDate: string | null,
-  lmpDate: string | null,
-  manualWeekOverride: number | null,
-  manualDayOverride: number | null,
-): { week: number; dayInWeek: number } | null {
-  const effectiveDueDate = resolveDueDateInput(dueDate, lmpDate)
-
-  if (effectiveDueDate) {
-    const due = new Date(effectiveDueDate)
-    if (!Number.isNaN(due.getTime())) {
-      const weeksUntilDue = (due.getTime() - Date.now()) / MS_PER_WEEK
-      const continuousWeek = TOTAL_WEEKS - weeksUntilDue
-      const week = clampWeek(Math.floor(continuousWeek))
-      const fraction = Math.min(1, Math.max(0, continuousWeek - Math.floor(continuousWeek)))
-      const dayInWeek = Math.min(7, Math.max(1, Math.floor(fraction * 7) + 1))
-      return { week, dayInWeek }
-    }
-  }
-
-  if (manualWeekOverride !== null) {
-    return { week: clampWeek(manualWeekOverride), dayInWeek: manualDayOverride ?? 0 }
-  }
-
-  return null
-}
-
+/** Completed weeks (0-40) on `targetDate`, given the due date. */
 export function getWeekAtDate(targetDate: Date, dueDate: Date): number {
-  const weeksLeftAtTarget = (dueDate.getTime() - targetDate.getTime()) / MS_PER_WEEK
-  const week = Math.round(TOTAL_WEEKS - weeksLeftAtTarget)
-  return clampWeek(week)
+  const totalDays = clamp(TOTAL_DAYS - differenceInCalendarDays(dueDate, targetDate), 0, TOTAL_DAYS)
+  return Math.floor(totalDays / 7)
 }
 
 export function calculateEddFromConception(conceptionMonth: string): string {
   const [year, month] = conceptionMonth.split('-').map(Number)
-  const conceptionDate = new Date(year, month - 1, 1)
-  const edd = new Date(
-    conceptionDate.getTime() + CONCEPTION_TO_DUE_DAYS * 24 * 60 * 60 * 1000,
-  )
-  return edd.toISOString().slice(0, 10)
+  return format(addDays(new Date(year, month - 1, 1), TOTAL_DAYS), 'yyyy-MM-dd')
 }

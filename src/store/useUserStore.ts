@@ -124,6 +124,17 @@ export const useUserStore = create<UserStore>()(
           return { appointments }
         }),
     }),
-    { name: 'aba-user-store' },
+    {
+      name: 'aba-user-store',
+      version: 1,
+      // v0 stored manual_day_override as 1-7; medical convention is 0-6
+      migrate: (persisted) => {
+        const state = persisted as Partial<UserState> | null
+        if (state && typeof state.manual_day_override === 'number') {
+          state.manual_day_override = Math.min(6, Math.max(0, state.manual_day_override))
+        }
+        return state as UserStore
+      },
+    },
   ),
 )

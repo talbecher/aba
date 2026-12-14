@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUserStore } from '../../store/useUserStore'
-import { getEstimatedDueDate, getWeekAtDate, resolveDueDateInput } from '../../lib/week'
+import { addDays, format, parseISO } from 'date-fns'
+import { getEstimatedDueDate, getWeekAtDate } from '../../lib/week'
 import { nowContent } from '../../content/now-content'
 
 const TOTAL_WEEKS = 40
-const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000
 
 function toISODate(date: Date): string {
-  return date.toISOString().slice(0, 10)
+  return format(date, 'yyyy-MM-dd')
 }
 
 function formatFullDate(date: Date): string {
@@ -28,14 +28,14 @@ function FuturePlanner() {
   const dueDate = useUserStore((state) => state.due_date)
   const lmpDate = useUserStore((state) => state.lmp_date)
   const manualWeekOverride = useUserStore((state) => state.manual_week_override)
+  const manualDayOverride = useUserStore((state) => state.manual_day_override)
 
   const today = new Date()
   const todayIso = toISODate(today)
-  const resolvedDueDate = resolveDueDateInput(dueDate, lmpDate)
-  const effectiveDueDate = getEstimatedDueDate(resolvedDueDate, manualWeekOverride)
-  const maxDateCandidate = resolvedDueDate
+  const effectiveDueDate = getEstimatedDueDate(dueDate, lmpDate, manualWeekOverride, manualDayOverride)
+  const maxDateCandidate = dueDate || lmpDate
     ? effectiveDueDate
-    : new Date(today.getTime() + TOTAL_WEEKS * MS_PER_WEEK)
+    : addDays(today, TOTAL_WEEKS * 7)
   // אם ההריון עבר את התאריך המשוער, max עלול לצאת לפני min — מה שמונע מהדפדפן לפתוח את בוחר התאריך.
   const maxDate = maxDateCandidate.getTime() < today.getTime() ? today : maxDateCandidate
 
@@ -50,7 +50,7 @@ function FuturePlanner() {
       return
     }
 
-    const target = new Date(targetInput)
+    const target = parseISO(targetInput)
     if (target.getTime() > effectiveDueDate.getTime()) {
       setResult({ kind: 'born' })
       return
@@ -59,7 +59,7 @@ function FuturePlanner() {
     setResult({ kind: 'week', week: getWeekAtDate(target, effectiveDueDate), date: target })
   }
 
-  const rich = result?.kind === 'week' ? (nowContent[result.week] ?? null) : null
+  const rich = result?.kind === 'week' ? (nowContent[Math.min(TOTAL_WEEKS, Math.max(1, result.week))] ?? null) : null
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col gap-5 bg-[var(--bg)] px-5 pb-24 pt-5 text-[var(--text)]">

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useUserStore } from '../store/useUserStore'
-import { getEstimatedDueDate, resolveDueDateInput } from '../lib/week'
+import { getEstimatedDueDate } from '../lib/week'
 import { journeyEvents, eventDate, type JourneyEvent } from '../content/journeyEvents'
 
 const NEXT_EVENT_WINDOW_DAYS = 21
@@ -14,10 +14,11 @@ export function useNextEvent(): NextEvent | null {
   const dueDate = useUserStore((state) => state.due_date)
   const lmpDate = useUserStore((state) => state.lmp_date)
   const manualWeekOverride = useUserStore((state) => state.manual_week_override)
+  const manualDayOverride = useUserStore((state) => state.manual_day_override)
 
   const estimatedDueDate = useMemo(
-    () => getEstimatedDueDate(resolveDueDateInput(dueDate, lmpDate), manualWeekOverride),
-    [dueDate, lmpDate, manualWeekOverride],
+    () => getEstimatedDueDate(dueDate, lmpDate, manualWeekOverride, manualDayOverride),
+    [dueDate, lmpDate, manualWeekOverride, manualDayOverride],
   )
 
   return useMemo(() => {

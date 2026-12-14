@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUserStore } from '../../store/useUserStore'
-import { getEstimatedDueDate, resolveDueDateInput } from '../../lib/week'
+import { getEstimatedDueDate } from '../../lib/week'
 import { useCurrentWeek } from '../../hooks/useCurrentWeek'
 import BottomSheet from '../../components/BottomSheet'
 import {
@@ -76,11 +76,12 @@ function TimelineScreen() {
   const dueDate = useUserStore((state) => state.due_date)
   const lmpDate = useUserStore((state) => state.lmp_date)
   const manualWeekOverride = useUserStore((state) => state.manual_week_override)
+  const manualDayOverride = useUserStore((state) => state.manual_day_override)
   const currentWeek = useCurrentWeek()
 
   const estimatedDueDate = useMemo(
-    () => getEstimatedDueDate(resolveDueDateInput(dueDate, lmpDate), manualWeekOverride),
-    [dueDate, lmpDate, manualWeekOverride],
+    () => getEstimatedDueDate(dueDate, lmpDate, manualWeekOverride, manualDayOverride),
+    [dueDate, lmpDate, manualWeekOverride, manualDayOverride],
   )
 
   const columns = useMemo<MonthColumn[]>(() => {
